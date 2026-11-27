@@ -1,0 +1,80 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <omp.h>
+
+int main() {
+    int N = 0;
+    double tx, ty, tz;
+    
+    // Выделяем память с запасом
+    int capacity = 100;
+    double *x = (double*)malloc(capacity * sizeof(double));
+    double *y = (double*)malloc(capacity * sizeof(double));
+    double *z = (double*)malloc(capacity * sizeof(double));
+
+    // Чтение данных
+    while (scanf("%lf %lf %lf", &tx, &ty, &tz) == 3) {
+        if (N >= capacity) {
+            capacity *= 2;
+            x = (double*)realloc(x, capacity * sizeof(double));
+            y = (double*)realloc(y, capacity * sizeof(double));
+            z = (double*)realloc(z, capacity * sizeof(double));
+        }
+        x[N] = tx; y[N] = ty; z[N] = tz;
+        N++;
+    }
+
+    if (N == 0) {
+        printf("Нет данных для обработки.\n");
+        return 0;
+    }
+
+    // Глобальная сумма (разделяемая переменная)
+    double global_sum = 0.0;
+
+    // Функциональная декомпозиция
+    #pragma omp parallel sections
+    {
+        #pragma omp section
+        {
+            double local_sum_x = 0.0;
+            for (int i = 0; i < N; i++) local_sum_x += x[i];
+            
+            // Критическая секция для безопасного обновления глобальной суммы
+            #pragma omp critical
+            {
+                global_sum += local_sum_x;
+            }
+        }
+        
+        #pragma omp section
+        {
+            double local_sum_y = 0.0;
+            for (int i = 0; i < N; i++) local_sum_y += y[i];
+            
+            #pragma omp critical
+            {
+                global_sum += local_sum_y;
+            }
+        }
+        
+        #pragma omp section
+        {
+            double local_sum_z = 0.0;
+            for (int i = 0; i < N; i++) local_sum_z += z[i];
+            
+            #pragma omp critical
+            {
+                global_sum += local_sum_z;
+            }
+        }
+    } // Конец параллельной области (здесь потоки синхронизируются)
+
+    // Вычисление по формуле: (Σx + Σy + Σz) / 3N
+    double result = global_sum / (3.0 * N);
+
+    printf("Значение по формуле (Σx + Σy + Σz)/3N = %f\n", result);
+
+    free(x); free(y); free(z);
+    return 0;
+}
