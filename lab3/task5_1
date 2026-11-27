@@ -1,0 +1,47 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <omp.h>
+
+int main() {
+    int N = 0;
+    double tx, ty, tz;
+    
+    int capacity = 100;
+    double *x = (double*)malloc(capacity * sizeof(double));
+    double *y = (double*)malloc(capacity * sizeof(double));
+    double *z = (double*)malloc(capacity * sizeof(double));
+
+    // Чтение данных из правого окна
+    while (scanf("%lf %lf %lf", &tx, &ty, &tz) == 3) {
+        if (N >= capacity) {
+            capacity *= 2;
+            x = (double*)realloc(x, capacity * sizeof(double));
+            y = (double*)realloc(y, capacity * sizeof(double));
+            z = (double*)realloc(z, capacity * sizeof(double));
+        }
+        x[N] = tx;
+        y[N] = ty;
+        z[N] = tz;
+        N++;
+    }
+
+    if (N == 0) {
+        printf("Нет данных для обработки. Введите числа в правое окно.\n");
+        return 0;
+    }
+
+    double sum_x = 0.0, sum_y = 0.0, sum_z = 0.0;
+
+    #pragma omp parallel for reduction(+:sum_x, sum_y, sum_z)
+    for (int i = 0; i < N; i++) {
+        sum_x += x[i];
+        sum_y += y[i];
+        sum_z += z[i];
+    }
+
+    printf("Геометрический центр:\n");
+    printf("X = %f\nY = %f\nZ = %f\n", sum_x/N, sum_y/N, sum_z/N);
+
+    free(x); free(y); free(z);
+    return 0;
+}
